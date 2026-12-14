@@ -39,6 +39,13 @@ Rendering remains lightweight wallpaper-backed translucency with an estimated pa
 
 ## v0.4 — First-party widget collection
 
+### Update 3 — Lightweight optical depth
+- [x] Add layered shading and a restrained specular bloom to the reusable glass surface.
+- [x] Add inner bevel and curved upper reflection to suggest optical thickness.
+- [x] Keep the effect Android 9-compatible without adding a rendering dependency or continuous background work.
+- [ ] Verify appearance and scrolling responsiveness on the Vivo U10.
+- [ ] Benchmark whether the extra drawing layers need tuning for 3 GB RAM hardware.
+
 ### Update 2 — Adaptive Glass rendering fix
 - [x] Register each GlassSurface so the Adaptive Glass toggle can invalidate the actual visible surfaces.
 - [x] Clear old GlassSurface references when rebuilding the home view.
