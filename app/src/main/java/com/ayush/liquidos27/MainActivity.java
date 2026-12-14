@@ -15,6 +15,7 @@ import android.graphics.drawable.Drawable;
 import android.app.WallpaperManager;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.LinearGradient;
@@ -627,34 +628,84 @@ public class MainActivity extends Activity {
     private class GlassSurface extends FrameLayout {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF bounds = new RectF();
+        private final RectF innerBounds = new RectF();
+        private final Path highlightPath = new Path();
+
         GlassSurface() {
             super(MainActivity.this);
             setWillNotDraw(false);
             setClipToPadding(false);
             glassSurfaces.add(this);
         }
+
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            bounds.set(0, 0, getWidth(), getHeight());
+            float width = getWidth();
+            float height = getHeight();
+            if (width <= 0 || height <= 0) return;
+
+            bounds.set(0, 0, width, height);
             float radius = dp(25);
-            // Adaptive mode needs a visible wallpaper-derived colour wash; reduced mode stays subtle.
+            float inset = dp(1.4f);
+
+            // Base: wallpaper-derived translucent colour, kept as one inexpensive layer.
             int alpha = reducedGlass ? 24 : 88;
             int base = Color.argb(alpha, Color.red(wallpaperTint), Color.green(wallpaperTint), Color.blue(wallpaperTint));
-            paint.setShader(new LinearGradient(0, 0, getWidth() * 0.8f, getHeight(),
-                    new int[]{base, reducedGlass ? 0x12FFFFFF : 0x24FFFFFF, reducedGlass ? 0x08FFFFFF : 0x16FFFFFF},
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, width * 0.82f, height,
+                    new int[]{base, reducedGlass ? 0x12FFFFFF : 0x2AFFFFFF,
+                            reducedGlass ? 0x08FFFFFF : 0x18FFFFFF},
                     null, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(bounds, radius, radius, paint);
             paint.setShader(null);
+
+            if (!reducedGlass) {
+                // Soft lower-edge shading suggests material thickness.
+                paint.setShader(new LinearGradient(0, height * 0.48f, 0, height,
+                        new int[]{0x00091424, 0x18091424, 0x42091424},
+                        null, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(bounds, radius, radius, paint);
+                paint.setShader(null);
+
+                // Broad low-opacity specular bloom: lighting illusion, not live refraction.
+                paint.setShader(new android.graphics.RadialGradient(
+                        width * 0.22f, height * 0.08f, Math.max(width * 0.72f, height * 1.8f),
+                        new int[]{0x24FFFFFF, 0x0DFFFFFF, 0x00FFFFFF},
+                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(bounds, radius, radius, paint);
+                paint.setShader(null);
+            }
+
+            // Outer rim and inner bevel make the surface feel curved rather than flat.
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(1));
-            paint.setColor(reducedGlass ? 0x30FFFFFF : 0x66FFFFFF);
+            paint.setColor(reducedGlass ? 0x30FFFFFF : 0x70FFFFFF);
             canvas.drawRoundRect(bounds, radius, radius, paint);
+
+            if (!reducedGlass) {
+                innerBounds.set(inset + dp(1), inset + dp(1),
+                        width - inset - dp(1), height - inset - dp(1));
+                paint.setStrokeWidth(dp(0.7f));
+                paint.setColor(0x22FFFFFF);
+                canvas.drawRoundRect(innerBounds, Math.max(0, radius - dp(2)), Math.max(0, radius - dp(2)), paint);
+
+                // Curved upper reflection suggests a convex optical surface.
+                highlightPath.reset();
+                highlightPath.moveTo(dp(18), dp(7));
+                highlightPath.cubicTo(width * 0.28f, dp(1), width * 0.72f, dp(1), width - dp(18), dp(7));
+                paint.setStrokeWidth(dp(1.2f));
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setColor(0x48FFFFFF);
+                canvas.drawPath(highlightPath, paint);
+            }
+
             paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, getWidth(), dp(34),
-                    new int[]{reducedGlass ? 0x10FFFFFF : 0x32FFFFFF, 0x00FFFFFF},
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            paint.setShader(new LinearGradient(0, 0, width * 0.9f, Math.min(height, dp(42)),
+                    new int[]{reducedGlass ? 0x10FFFFFF : 0x30FFFFFF, 0x00FFFFFF},
                     null, Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(new RectF(dp(1), dp(1), getWidth() - dp(1), Math.min(getHeight() - dp(1), dp(36))),
-                    radius, radius, paint);
+            canvas.drawRoundRect(new RectF(inset, inset, width - inset,
+                    Math.min(height - inset, dp(38))), radius, radius, paint);
             paint.setShader(null);
         }
     }
