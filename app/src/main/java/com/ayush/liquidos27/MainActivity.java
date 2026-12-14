@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
             }
             sample.recycle();
             int red = (int)(r / 256), green = (int)(g / 256), blue = (int)(b / 256);
-            wallpaperTint = Color.rgb((red + 190) / 2, (green + 205) / 2, (blue + 220) / 2);
+            // Keep most of the wallpaper's hue; only soften it slightly toward a cool neutral.\n            wallpaperTint = Color.rgb((red * 3 + 225) / 4, (green * 3 + 235) / 4, (blue * 3 + 245) / 4);
             double light = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
             primary = light > 155 ? 0xFF17212B : Color.WHITE;
             secondary = light > 155 ? 0xCC17212B : 0xD9FFFFFF;
@@ -634,10 +634,10 @@ public class MainActivity extends Activity {
             super.onDraw(canvas);
             bounds.set(0, 0, getWidth(), getHeight());
             float radius = dp(25);
-            int alpha = reducedGlass ? 20 : 43;
+            // Adaptive mode needs a visible wallpaper-derived colour wash; reduced mode stays subtle.\n            int alpha = reducedGlass ? 24 : 88;
             int base = Color.argb(alpha, Color.red(wallpaperTint), Color.green(wallpaperTint), Color.blue(wallpaperTint));
             paint.setShader(new LinearGradient(0, 0, getWidth() * 0.8f, getHeight(),
-                    new int[]{base, reducedGlass ? 0x18FFFFFF : 0x35FFFFFF, 0x16FFFFFF},
+                    new int[]{base, reducedGlass ? 0x12FFFFFF : 0x24FFFFFF, reducedGlass ? 0x08FFFFFF : 0x16FFFFFF},
                     null, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(bounds, radius, radius, paint);
             paint.setShader(null);
