@@ -39,17 +39,18 @@ Rendering remains lightweight wallpaper-backed translucency with an estimated pa
 
 ## v0.4 — First-party widget collection
 
-Build LIQUID OS widgets with minimal content and no unnecessary opaque backgrounds:
-- Clock and date.
-- Weather.
-- Calendar / upcoming events.
-- Battery.
-- Music controls.
-- Photos.
-- Notes.
-- Device information.
+Design direction: iOS-inspired minimalism with selective Material-inspired expressive details, implemented with Android 9-compatible components rather than requiring Android 12+ dynamic colour APIs.
 
-Support small, medium, and large sizes where practical. Third-party Android widgets remain in their original appearance; do not forcibly restyle them.
+- [x] Keep the existing live TextClock and date display as the first clock/date widget.
+- [x] Replace the static battery label with a live first-party battery card: percentage, charging/full/on-battery state, battery glyph, and temperature when Android reports it.
+- [ ] Device information card: memory, storage, Android version, and available device details.
+- [ ] Attractive local notes widget with create/edit and persistent storage.
+- [ ] Calendar agenda with optional calendar permission.
+- [ ] Actual weather with manual city selection and an online data source.
+- [ ] Proper first-party widget placement, sizing, and persistence architecture.
+- [ ] Evaluate Android AppWidgetHost for third-party widgets; preserve their original appearance.
+
+The current battery and clock/date components are rendered inside the launcher home screen. They are not yet independently placeable Android home-screen widgets. Build and test each stage on Android 9 hardware before expanding the collection.
 
 ## v0.5 — Companion panels
 
