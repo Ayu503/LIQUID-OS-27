@@ -39,6 +39,12 @@ Rendering remains lightweight wallpaper-backed translucency with an estimated pa
 
 ## v0.4 — First-party widget collection
 
+### Update 2 — Adaptive Glass rendering fix
+- [x] Register each GlassSurface so the Adaptive Glass toggle can invalidate the actual visible surfaces.
+- [x] Clear old GlassSurface references when rebuilding the home view.
+- [x] Strengthen the wallpaper-derived tint while retaining a reduced-effects mode.
+- [ ] Verify visible tint changes with multiple wallpapers on the Vivo U10.
+
 ### Update 1 — Custom settings and responsive glass controls
 - [x] Replace the stock launcher-layout AlertDialog with a custom LIQUID settings panel.
 - [x] Add custom 3/4/5-column selection controls.
