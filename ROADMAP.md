@@ -4,33 +4,26 @@ This roadmap treats **1.0 as the first public beta milestone**, not a claim that
 
 ## v0.1 — Home-screen prototype
 
-Goal: prove the visual foundation and basic launcher flow.
-
 - Android HOME activity and default-launcher eligibility.
 - Wallpaper-backed translucent glass surfaces.
 - Minimalist clock and date.
-- First-party weather placeholder until a data source is implemented.
-- Battery information card.
-- Favourite dock with launchable apps.
-- App grid and basic all-apps list.
-- Lightweight native Android drawing; no heavy blur dependency.
+- Weather placeholder and battery information card.
+- Favourite dock, launchable app grid, and basic app list.
 
-Acceptance checks:
-- Builds as a debug APK.
-- Installs and opens on Android 9.
-- Can launch installed apps.
-- Does not require root, ADB, or a computer for normal use.
-- Does not claim true live refraction yet.
+Status: prototype built and installed by the project owner.
 
 ## v0.2 — Launcher fundamentals
 
-- Proper app drawer with search and alphabetical browsing.
-- Home-screen page model and configurable grid.
-- Add/remove/rearrange shortcuts.
-- Folder basics.
-- Persistent preferences and first-run setup.
-- Gesture settings using supported launcher interactions.
-- Reliable default-launcher onboarding.
+- Full-screen app drawer with live search and alphabetical browsing.
+- App icons and labels loaded from installed Android launchable activities.
+- Tap an app to launch it.
+- Long-press an app in the drawer to add it to favourites.
+- Long-press a dock favourite to remove it.
+- Persistent favourite list and configurable 3-, 4-, or 5-column app grid.
+- Both HOME and regular launcher intent filters, so the app can be opened from the app drawer too.
+- No root, ADB, or special permissions required.
+
+Implementation note: this milestone does not yet include drag-and-drop home placement or movable folders. Those need a proper persisted home-screen layout model and are planned for a later launcher iteration.
 
 ## v0.3 — Design system and adaptive glass engine
 
@@ -45,7 +38,6 @@ Acceptance checks:
 ## v0.4 — First-party widget collection
 
 Build LIQUID OS widgets with minimal content and no unnecessary opaque backgrounds:
-
 - Clock and date.
 - Weather.
 - Calendar / upcoming events.
@@ -55,7 +47,7 @@ Build LIQUID OS widgets with minimal content and no unnecessary opaque backgroun
 - Notes.
 - Device information.
 
-Support small, medium, and large sizes where practical. Third-party Android widgets remain in their original appearance; do not force them into the LIQUID design.
+Support small, medium, and large sizes where practical. Third-party Android widgets remain in their original appearance; do not forcibly restyle them.
 
 ## v0.5 — Companion panels
 
