@@ -51,3 +51,11 @@ Planned: custom Control Center, volume companion panel, notification presentatio
 ## Accessibility and usability
 
 Maintain readable contrast, sensible touch targets, scalable text, and reduced-motion options. Visual similarity must never make controls harder to read or use.
+
+
+## v0.4 Update 1 — Custom settings
+
+- Replaced the stock layout-settings AlertDialog with a custom rounded LIQUID panel.
+- Added custom grid-column options and an Adaptive Glass control.
+- Glass toggles update the existing GlassSurface views with `invalidate()` instead of calling `renderHome()`, avoiding a full launcher hierarchy rebuild for a visual-only preference.
+- The custom panel is an initial implementation; device testing is required before treating the interaction as polished.
