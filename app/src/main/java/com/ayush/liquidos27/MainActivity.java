@@ -1,8 +1,11 @@
 package com.ayush.liquidos27;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -14,35 +17,44 @@ import android.os.BatteryManager;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextClock;
 import android.widget.TextView;
+import android.text.Editable;
+import android.text.TextWatcher;
 
-import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Set;
 
 /**
- * LIQUID OS 27 - v0.1 home-screen prototype.
- *
- * Wallpaper-backed translucent surfaces are used as a low-cost first step.
- * This is not yet true live backdrop refraction; that requires a separate,
- * measured rendering implementation.
+ * LIQUID OS 27 v0.2 — lightweight Android launcher fundamentals.
+ * Glass is wallpaper-backed translucency, not true live backdrop refraction.
  */
 public class MainActivity extends Activity {
+    private static final String PREFS = "liquid_launcher";
+    private static final String KEY_COLUMNS = "columns";
+    private static final String KEY_FAVOURITES = "favourites";
     private final int primary = Color.WHITE;
     private final int secondary = 0xD9FFFFFF;
+    private SharedPreferences preferences;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        renderHome();
+    }
 
+    private void renderHome() {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(0x330B1220);
@@ -50,19 +62,25 @@ public class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0x1607111D);
-
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scroll.setPadding(dp(22), dp(28), dp(22), dp(24));
+        scroll.setPadding(dp(22), dp(26), dp(22), dp(22));
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
 
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
         TextView brand = text("LIQUID OS", 12, secondary, true);
         brand.setLetterSpacing(0.22f);
-        page.addView(brand);
+        top.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView settings = text("•••", 21, primary, true);
+        settings.setPadding(dp(14), dp(4), dp(4), dp(4));
+        settings.setOnClickListener(v -> showSettings());
+        top.addView(settings);
+        page.addView(top);
 
         TextClock clock = new TextClock(this);
         clock.setFormat12Hour("h:mm");
@@ -79,73 +97,78 @@ public class MainActivity extends Activity {
         date.setFormat24Hour("EEEE, d MMMM");
         date.setTextColor(secondary);
         date.setTextSize(15);
-        date.setTypeface(android.graphics.Typeface.create("sans-serif", 0));
         page.addView(date);
 
         GlassSurface weather = new GlassSurface();
         weather.setPadding(dp(18), dp(15), dp(18), dp(15));
         LinearLayout weatherContent = new LinearLayout(this);
         weatherContent.setOrientation(LinearLayout.VERTICAL);
-        TextView weatherLabel = text("WEATHER", 10, secondary, true);
-        weatherLabel.setLetterSpacing(0.15f);
+        weatherContent.addView(text("WEATHER", 10, secondary, true));
         TextView weatherValue = text("Your day, at a glance", 18, primary, false);
         weatherValue.setPadding(0, dp(7), 0, dp(3));
-        TextView weatherHint = text("Weather service coming in a later update", 12, secondary, false);
-        weatherContent.addView(weatherLabel);
         weatherContent.addView(weatherValue);
-        weatherContent.addView(weatherHint);
+        weatherContent.addView(text("Live weather arrives in a later update", 12, secondary, false));
         weather.addView(weatherContent);
         LinearLayout.LayoutParams weatherParams = new LinearLayout.LayoutParams(-1, -2);
-        weatherParams.topMargin = dp(22);
+        weatherParams.topMargin = dp(20);
         page.addView(weather, weatherParams);
 
         GlassSurface battery = new GlassSurface();
         battery.setPadding(dp(16), dp(12), dp(16), dp(12));
-        TextView batteryText = text(getBatteryLabel(), 13, primary, true);
-        battery.addView(batteryText);
+        battery.addView(text(getBatteryLabel(), 13, primary, true));
         LinearLayout.LayoutParams batteryParams = new LinearLayout.LayoutParams(-1, -2);
         batteryParams.topMargin = dp(10);
         page.addView(battery, batteryParams);
 
         TextView favouritesTitle = text("Favourites", 18, primary, true);
-        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
-        sectionParams.topMargin = dp(28);
-        sectionParams.bottomMargin = dp(10);
-        page.addView(favouritesTitle, sectionParams);
+        LinearLayout.LayoutParams section = new LinearLayout.LayoutParams(-1, -2);
+        section.topMargin = dp(25);
+        section.bottomMargin = dp(9);
+        page.addView(favouritesTitle, section);
 
         LinearLayout dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER);
         dock.setOrientation(LinearLayout.HORIZONTAL);
-        dock.setPadding(dp(8), dp(10), dp(8), dp(10));
+        dock.setPadding(dp(8), dp(8), dp(8), dp(8));
         GlassSurface dockSurface = new GlassSurface();
+        dockSurface.setPadding(dp(4), dp(4), dp(4), dp(4));
         dockSurface.addView(dock);
         addDockApps(dock);
-        LinearLayout.LayoutParams dockParams = new LinearLayout.LayoutParams(-1, -2);
-        page.addView(dockSurface, dockParams);
+        page.addView(dockSurface);
 
         LinearLayout appHeader = new LinearLayout(this);
         appHeader.setGravity(Gravity.CENTER_VERTICAL);
-        appHeader.setOrientation(LinearLayout.HORIZONTAL);
-        TextView appsTitle = text("Your apps", 18, primary, true);
+        TextView appsTitle = text("Recently available", 18, primary, true);
         appHeader.addView(appsTitle, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView allApps = text("See all  ›", 13, secondary, true);
-        allApps.setPadding(dp(8), dp(8), 0, dp(8));
-        allApps.setOnClickListener(v -> showAllApps());
+        TextView allApps = text("All apps  ↗", 13, secondary, true);
+        allApps.setPadding(dp(8), dp(10), 0, dp(10));
+        allApps.setOnClickListener(v -> showAppDrawer());
         appHeader.addView(allApps);
-        LinearLayout.LayoutParams appHeaderParams = new LinearLayout.LayoutParams(-1, -2);
-        appHeaderParams.topMargin = dp(26);
-        appHeaderParams.bottomMargin = dp(8);
-        page.addView(appHeader, appHeaderParams);
+        LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, -2);
+        headerParams.topMargin = dp(23);
+        headerParams.bottomMargin = dp(7);
+        page.addView(appHeader, headerParams);
 
         GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(4);
-        addAppTiles(grid, 12);
+        grid.setColumnCount(getColumns());
+        addAppTiles(grid, 8);
         page.addView(grid);
 
-        TextView footer = text("Made to feel calm.", 12, 0xBFFFFFFF, false);
+        TextView drawerButton = text("⌕     Search and open apps", 15, primary, true);
+        drawerButton.setGravity(Gravity.CENTER);
+        drawerButton.setPadding(dp(12), dp(14), dp(12), dp(14));
+        GlassSurface drawerSurface = new GlassSurface();
+        drawerSurface.setPadding(dp(4), dp(2), dp(4), dp(2));
+        drawerSurface.addView(drawerButton);
+        drawerSurface.setOnClickListener(v -> showAppDrawer());
+        LinearLayout.LayoutParams drawerParams = new LinearLayout.LayoutParams(-1, -2);
+        drawerParams.topMargin = dp(14);
+        page.addView(drawerSurface, drawerParams);
+
+        TextView footer = text("A calmer home for Android.", 12, 0xBFFFFFFF, false);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, -2);
-        footerParams.topMargin = dp(22);
+        footerParams.topMargin = dp(18);
         page.addView(footer, footerParams);
 
         scroll.addView(page);
@@ -153,39 +176,62 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
+    private int getColumns() {
+        return preferences.getInt(KEY_COLUMNS, 4);
+    }
+
     private void addDockApps(LinearLayout dock) {
         List<ResolveInfo> apps = getLaunchableApps();
+        Set<String> added = new HashSet<>();
+        List<String> saved = new ArrayList<>(preferences.getStringSet(KEY_FAVOURITES, defaultFavourites(apps)));
+        int count = 0;
+        for (String pkg : saved) {
+            ResolveInfo match = findPackage(apps, pkg);
+            if (match != null && added.add(pkg) && count < 5) {
+                dock.addView(appIcon(match, true), new LinearLayout.LayoutParams(0, dp(66), 1));
+                count++;
+            }
+        }
+        for (ResolveInfo info : apps) {
+            if (count >= 5) break;
+            String pkg = info.activityInfo.packageName;
+            if (added.add(pkg)) {
+                dock.addView(appIcon(info, true), new LinearLayout.LayoutParams(0, dp(66), 1));
+                count++;
+            }
+        }
+    }
+
+    private Set<String> defaultFavourites(List<ResolveInfo> apps) {
+        Set<String> result = new HashSet<>();
         String[] preferred = {"com.android.dialer", "com.google.android.dialer",
                 "com.google.android.apps.messaging", "com.android.mms",
                 "com.android.camera2", "com.google.android.GoogleCamera",
                 "com.android.chrome"};
-        int added = 0;
         for (String pkg : preferred) {
-            for (ResolveInfo info : apps) {
-                if (pkg.equals(info.activityInfo.packageName) && added < 4) {
-                    dock.addView(appIcon(info, true), new LinearLayout.LayoutParams(0, dp(68), 1));
-                    added++;
-                    break;
-                }
-            }
+            if (findPackage(apps, pkg) != null && result.size() < 5) result.add(pkg);
         }
         for (ResolveInfo info : apps) {
-            if (added >= 4) break;
-            dock.addView(appIcon(info, true), new LinearLayout.LayoutParams(0, dp(68), 1));
-            added++;
+            if (result.size() >= 5) break;
+            result.add(info.activityInfo.packageName);
         }
+        return result;
+    }
+
+    private ResolveInfo findPackage(List<ResolveInfo> apps, String pkg) {
+        for (ResolveInfo info : apps) if (pkg.equals(info.activityInfo.packageName)) return info;
+        return null;
     }
 
     private void addAppTiles(GridLayout grid, int limit) {
         List<ResolveInfo> apps = getLaunchableApps();
         int count = Math.min(limit, apps.size());
         for (int i = 0; i < count; i++) {
-            ResolveInfo info = apps.get(i);
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = 0;
-            params.height = dp(94);
+            params.height = dp(91);
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-            grid.addView(appIcon(info, false), params);
+            grid.addView(appIcon(apps.get(i), false), params);
         }
     }
 
@@ -193,27 +239,34 @@ public class MainActivity extends Activity {
         LinearLayout tile = new LinearLayout(this);
         tile.setGravity(Gravity.CENTER);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setPadding(dp(3), dp(5), dp(3), dp(5));
-
+        tile.setPadding(dp(3), dp(4), dp(3), dp(4));
         TextView icon = new TextView(this);
         icon.setGravity(Gravity.CENTER);
-        icon.setCompoundDrawablePadding(dp(4));
         android.graphics.drawable.Drawable drawable = info.loadIcon(getPackageManager());
-        drawable.setBounds(0, 0, dp(dockMode ? 42 : 40), dp(dockMode ? 42 : 40));
+        int iconSize = dp(dockMode ? 42 : 40);
+        drawable.setBounds(0, 0, iconSize, iconSize);
         icon.setCompoundDrawables(null, drawable, null, null);
         tile.addView(icon, new LinearLayout.LayoutParams(-1, dp(52)));
-
         if (!dockMode) {
             TextView name = text(String.valueOf(info.loadLabel(getPackageManager())), 10, primary, false);
             name.setGravity(Gravity.CENTER);
             name.setMaxLines(1);
             tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
         }
-
-        tile.setOnClickListener(v -> {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
-            if (launch != null) startActivity(launch);
-        });
+        tile.setOnClickListener(v -> launchApp(info));
+        if (dockMode) {
+            tile.setOnLongClickListener(v -> {
+                new AlertDialog.Builder(this).setTitle("Favourite")
+                        .setMessage("Remove this app from your favourites?")
+                        .setPositiveButton("Remove", (d, w) -> {
+                            Set<String> favs = new HashSet<>(preferences.getStringSet(KEY_FAVOURITES, defaultFavourites(getLaunchableApps())));
+                            favs.remove(info.activityInfo.packageName);
+                            preferences.edit().putStringSet(KEY_FAVOURITES, favs).apply();
+                            renderHome();
+                        }).setNegativeButton("Keep", null).show();
+                return true;
+            });
+        }
         return tile;
     }
 
@@ -226,37 +279,119 @@ public class MainActivity extends Activity {
         return apps;
     }
 
-    private void showAllApps() {
-        List<ResolveInfo> apps = getLaunchableApps();
+    private void launchApp(ResolveInfo info) {
+        Intent launch = getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
+        if (launch != null) startActivity(launch);
+    }
+
+    private void showAppDrawer() {
+        List<ResolveInfo> allApps = getLaunchableApps();
+        Dialog dialog = new Dialog(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(18), dp(18), dp(10));
+        content.setBackgroundColor(0xFF18212D);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(text("All apps", 23, Color.WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = text("✕", 20, 0xDDFFFFFF, true);
+        close.setPadding(dp(12), dp(5), dp(4), dp(5));
+        close.setOnClickListener(v -> dialog.dismiss());
+        heading.addView(close);
+        content.addView(heading);
+
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setTextColor(Color.WHITE);
+        search.setHintTextColor(0x99FFFFFF);
+        search.setHint("Search apps");
+        search.setCompoundDrawablePadding(dp(8));
+        search.setPadding(dp(12), dp(9), dp(12), dp(9));
+        content.addView(search, new LinearLayout.LayoutParams(-1, -2));
+
         ScrollView scroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(18), dp(12), dp(18), dp(12));
-        for (ResolveInfo info : apps) {
-            TextView row = text(String.valueOf(info.loadLabel(getPackageManager())), 16, Color.WHITE, false);
-            row.setPadding(dp(8), dp(13), dp(8), dp(13));
-            row.setOnClickListener(v -> {
-                Intent launch = getPackageManager().getLaunchIntentForPackage(info.activityInfo.packageName);
-                if (launch != null) startActivity(launch);
-            });
-            list.addView(row);
+        scroll.setFillViewport(false);
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(getColumns());
+        scroll.addView(grid);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(-1, 0, 1);
+        scrollParams.topMargin = dp(10);
+        content.addView(scroll, scrollParams);
+
+        Runnable[] refresh = new Runnable[1];
+        refresh[0] = () -> {
+            grid.removeAllViews();
+            String term = search.getText().toString().trim().toLowerCase();
+            int shown = 0;
+            for (ResolveInfo info : allApps) {
+                String label = String.valueOf(info.loadLabel(getPackageManager()));
+                if (!label.toLowerCase().contains(term)) continue;
+                GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+                params.width = 0;
+                params.height = dp(92);
+                params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+                View tile = appIcon(info, false);
+                tile.setOnLongClickListener(v -> {
+                    Set<String> favs = new HashSet<>(preferences.getStringSet(KEY_FAVOURITES, defaultFavourites(allApps)));
+                    favs.add(info.activityInfo.packageName);
+                    preferences.edit().putStringSet(KEY_FAVOURITES, favs).apply();
+                    dialog.dismiss();
+                    renderHome();
+                    return true;
+                });
+                grid.addView(tile, params);
+                shown++;
+            }
+            if (shown == 0) {
+                TextView empty = text("No apps found", 14, secondary, false);
+                empty.setPadding(dp(8), dp(18), dp(8), dp(18));
+                grid.addView(empty);
+            }
+        };
+        refresh[0].run();
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) { refresh[0].run(); }
+            public void afterTextChanged(Editable e) {}
+        });
+
+        TextView hint = text("Tap to open  •  Hold to add to favourites", 11, 0xBFFFFFFF, false);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(8), 0, dp(3));
+        content.addView(hint);
+
+        dialog.setContentView(content);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
         }
-        scroll.addView(list);
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("All apps")
-                .setView(scroll)
+        dialog.show();
+        if (dialog.getWindow() != null) dialog.getWindow().setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+    }
+
+    private void showSettings() {
+        String[] choices = {"3 columns", "4 columns", "5 columns"};
+        int current = getColumns() - 3;
+        new AlertDialog.Builder(this).setTitle("Launcher layout")
+                .setSingleChoiceItems(choices, current, (dialog, which) -> {
+                    preferences.edit().putInt(KEY_COLUMNS, which + 3).apply();
+                    dialog.dismiss();
+                    renderHome();
+                })
                 .setNegativeButton("Close", null)
                 .show();
     }
 
     private String getBatteryLabel() {
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (battery == null) return "Battery information unavailable";
+        if (battery == null) return "Battery     —";
         int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-        if (level < 0 || scale <= 0) return "Battery information unavailable";
-        int percent = Math.round(level * 100f / scale);
-        return "Battery     " + percent + "%";
+        if (level < 0 || scale <= 0) return "Battery     —";
+        return "Battery     " + Math.round(level * 100f / scale) + "%";
     }
 
     private TextView text(String value, float size, int color, boolean medium) {
@@ -273,19 +408,15 @@ public class MainActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    /** Wallpaper-backed translucent surface with a restrained edge highlight. */
     private class GlassSurface extends FrameLayout {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF bounds = new RectF();
-
         GlassSurface() {
             super(MainActivity.this);
             setWillNotDraw(false);
             setClipToPadding(false);
         }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
+        @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             bounds.set(0, 0, getWidth(), getHeight());
             float radius = dp(24);
