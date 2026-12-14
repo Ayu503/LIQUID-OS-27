@@ -59,3 +59,11 @@ Maintain readable contrast, sensible touch targets, scalable text, and reduced-m
 - Added custom grid-column options and an Adaptive Glass control.
 - Glass toggles update the existing GlassSurface views with `invalidate()` instead of calling `renderHome()`, avoiding a full launcher hierarchy rebuild for a visual-only preference.
 - The custom panel is an initial implementation; device testing is required before treating the interaction as polished.
+
+
+## v0.4 Update 2 — Adaptive Glass rendering fix
+
+- Register each created glass surface so preference changes invalidate the visible surfaces rather than an empty list.
+- Clear references to old surfaces when the home view is rebuilt, preventing stale view references.
+- Preserve more of the sampled wallpaper colour and increase the adaptive tint opacity; reduced mode remains much subtler.
+- The 16×16 sample remains a coarse average-colour estimate, not a spatially varying refraction map. This is a lightweight approximation.
