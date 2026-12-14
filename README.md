@@ -29,3 +29,8 @@ Version 0.1 is the foundation: an Android launcher activity, wallpaper-backed gl
 ## Package
 
 `com.ayush.liquidos27`
+
+
+## v0.4 Update 3
+
+The reusable glass surface now includes lightweight layered shading, a restrained specular bloom, an inner bevel, and a curved upper reflection. The implementation remains Android 9-compatible and uses no new rendering dependency or continuous blur service. These details suggest optical thickness; they are not true live backdrop refraction. Test the APK on the Vivo U10 before treating the visual and performance changes as verified.
