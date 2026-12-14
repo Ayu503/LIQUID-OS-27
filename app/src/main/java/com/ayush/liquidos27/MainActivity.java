@@ -163,7 +163,6 @@ A little less noise.", 19, textPrimary, false);
         GlassCard(Activity activity) {
             super(activity);
             setWillNotDraw(false);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
         @Override
