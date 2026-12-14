@@ -13,6 +13,14 @@ A calm, minimal, iOS-inspired interface built around adaptive Liquid Glass. The 
 5. Avoid permanent full-screen blur and expensive per-frame image processing on low-end hardware.
 6. Prefer hardware-accelerated drawing, cached wallpaper-derived effects, and graceful reduced-effects modes.
 
+## v0.3 implementation
+
+- At launcher creation, draw the current wallpaper into a tiny 16×16 bitmap and estimate its average colour.
+- Use that colour to tint reusable glass surfaces and choose a light or dark text palette from estimated luminance.
+- Draw translucent gradients, a fine border, and a restrained top highlight with Canvas; no third-party library or continuous blur loop is used.
+- Offer a reduced-glass setting from the launcher layout menu.
+- The wallpaper estimate is refreshed when the launcher activity is recreated; it is not a live per-frame colour sampler.
+
 ## Rendering honesty
 
 The first Android 9 prototype displays the system wallpaper behind the launcher and draws lightweight translucent surfaces. This is not yet true live background refraction or full-scene sampling. A later glass engine may sample the wallpaper, derive a palette, and cache a softened backdrop. Any real-time effect must be benchmarked on the Vivo U10 before it becomes the default.
