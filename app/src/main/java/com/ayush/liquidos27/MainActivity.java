@@ -16,6 +16,7 @@ import android.app.WallpaperManager;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.os.BatteryManager;
@@ -53,6 +54,7 @@ public class MainActivity extends Activity {
     private int secondary = 0xD9FFFFFF;
     private int wallpaperTint = 0xFF9DB7CC;
     private boolean reducedGlass = false;
+    private final List<GlassSurface> glassSurfaces = new ArrayList<>();
     private SharedPreferences preferences;
     private TextView batteryPercent;
     private TextView batteryStatus;
@@ -428,21 +430,114 @@ public class MainActivity extends Activity {
     }
 
     private void showSettings() {
-        String[] choices = {"3 columns", "4 columns", "5 columns"};
-        int current = getColumns() - 3;
-        new AlertDialog.Builder(this).setTitle("Launcher layout")
-                .setSingleChoiceItems(choices, current, (dialog, which) -> {
-                    preferences.edit().putInt(KEY_COLUMNS, which + 3).apply();
-                    dialog.dismiss();
-                    renderHome();
-                })
-                .setNeutralButton(reducedGlass ? "Enable adaptive glass" : "Reduce glass effects", (dialog, which) -> {
-                    reducedGlass = !reducedGlass;
-                    preferences.edit().putBoolean(KEY_REDUCED_GLASS, reducedGlass).apply();
-                    renderHome();
-                })
-                .setNegativeButton("Close", null)
-                .show();
+        Dialog dialog = new Dialog(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(22), dp(20), dp(22), dp(18));
+        GradientDrawable panelBackground = new GradientDrawable();
+        panelBackground.setColor(0xF21B2634);
+        panelBackground.setCornerRadius(dp(28));
+        panelBackground.setStroke(dp(1), 0x55FFFFFF);
+        panel.setBackground(panelBackground);
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = text("LIQUID settings", 21, Color.WHITE, true);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = text("✕", 19, 0xCCFFFFFF, true);
+        close.setPadding(dp(12), dp(6), 0, dp(6));
+        close.setOnClickListener(v -> dialog.dismiss());
+        heading.addView(close);
+        panel.addView(heading);
+
+        TextView layoutLabel = text("HOME SCREEN", 10, 0xAFFFFFFF, true);
+        layoutLabel.setLetterSpacing(0.14f);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-1, -2);
+        labelParams.topMargin = dp(22);
+        labelParams.bottomMargin = dp(9);
+        panel.addView(layoutLabel, labelParams);
+
+        TextView columnsLabel = text("App grid columns", 15, Color.WHITE, true);
+        panel.addView(columnsLabel);
+        LinearLayout columns = new LinearLayout(this);
+        columns.setGravity(Gravity.CENTER_VERTICAL);
+        columns.setPadding(0, dp(10), 0, dp(4));
+        int selected = getColumns();
+        for (int count = 3; count <= 5; count++) {
+            final int value = count;
+            TextView option = text(count + " columns", 13, selected == count ? Color.WHITE : 0xCCFFFFFF, selected == count);
+            option.setGravity(Gravity.CENTER);
+            option.setPadding(dp(10), dp(11), dp(10), dp(11));
+            GradientDrawable optionBg = new GradientDrawable();
+            optionBg.setCornerRadius(dp(16));
+            optionBg.setColor(selected == count ? 0x557DAED8 : 0x22FFFFFF);
+            option.setBackground(optionBg);
+            LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(0, -2, 1);
+            optionParams.setMargins(dp(3), 0, dp(3), 0);
+            columns.addView(option, optionParams);
+            option.setOnClickListener(v -> {
+                preferences.edit().putInt(KEY_COLUMNS, value).apply();
+                dialog.dismiss();
+                renderHome();
+            });
+        }
+        panel.addView(columns);
+
+        TextView effectsLabel = text("APPEARANCE", 10, 0xAFFFFFFF, true);
+        effectsLabel.setLetterSpacing(0.14f);
+        LinearLayout.LayoutParams effectsParams = new LinearLayout.LayoutParams(-1, -2);
+        effectsParams.topMargin = dp(23);
+        effectsParams.bottomMargin = dp(9);
+        panel.addView(effectsLabel, effectsParams);
+
+        LinearLayout glassRow = new LinearLayout(this);
+        glassRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout glassText = new LinearLayout(this);
+        glassText.setOrientation(LinearLayout.VERTICAL);
+        glassText.addView(text("Adaptive Glass", 15, Color.WHITE, true));
+        glassText.addView(text("Wallpaper-tinted translucent surfaces", 11, 0xBFFFFFFF, false));
+        glassRow.addView(glassText, new LinearLayout.LayoutParams(0, -2, 1));
+
+        TextView toggle = text(reducedGlass ? "OFF" : "ON", 12, Color.WHITE, true);
+        toggle.setGravity(Gravity.CENTER);
+        toggle.setMinWidth(dp(58));
+        toggle.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable toggleBg = new GradientDrawable();
+        toggleBg.setCornerRadius(dp(20));
+        toggleBg.setColor(reducedGlass ? 0x445F6874 : 0xFF648DB5);
+        toggle.setBackground(toggleBg);
+        glassRow.addView(toggle);
+        glassRow.setPadding(0, dp(7), 0, dp(7));
+        glassRow.setOnClickListener(v -> {
+            reducedGlass = !reducedGlass;
+            preferences.edit().putBoolean(KEY_REDUCED_GLASS, reducedGlass).apply();
+            toggle.setText(reducedGlass ? "OFF" : "ON");
+            toggleBg.setColor(reducedGlass ? 0x445F6874 : 0xFF648DB5);
+            toggle.setBackground(toggleBg);
+            // Update only the existing glass surfaces; do not rebuild the launcher hierarchy.
+            for (GlassSurface surface : glassSurfaces) surface.invalidate();
+        });
+        panel.addView(glassRow);
+
+        TextView note = text("Changes are saved automatically.", 11, 0x99FFFFFF, false);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(-1, -2);
+        noteParams.topMargin = dp(17);
+        panel.addView(note, noteParams);
+
+        dialog.setContentView(panel);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams attrs = window.getAttributes();
+            attrs.dimAmount = 0.38f;
+            window.setAttributes(attrs);
+        }
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(36), dp(420)), -2);
+        }
     }
 
     @Override protected void onResume() {
