@@ -8,6 +8,9 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
+import android.app.WallpaperManager;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -43,15 +46,44 @@ public class MainActivity extends Activity {
     private static final String PREFS = "liquid_launcher";
     private static final String KEY_COLUMNS = "columns";
     private static final String KEY_FAVOURITES = "favourites";
-    private final int primary = Color.WHITE;
-    private final int secondary = 0xD9FFFFFF;
+    private static final String KEY_REDUCED_GLASS = "reduced_glass";
+    private int primary = Color.WHITE;
+    private int secondary = 0xD9FFFFFF;
+    private int wallpaperTint = 0xFF9DB7CC;
+    private boolean reducedGlass = false;
     private SharedPreferences preferences;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         preferences = getSharedPreferences(PREFS, MODE_PRIVATE);
+        reducedGlass = preferences.getBoolean(KEY_REDUCED_GLASS, false);
+        readWallpaperPalette();
         renderHome();
+    }
+
+
+    // Sample a tiny wallpaper bitmap once per launcher creation; this is a palette estimate, not live refraction.
+    private void readWallpaperPalette() {
+        try {
+            Drawable wallpaper = WallpaperManager.getInstance(this).getDrawable();
+            if (wallpaper == null) return;
+            Bitmap sample = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(sample);
+            wallpaper.setBounds(0, 0, 16, 16);
+            wallpaper.draw(canvas);
+            long r = 0, g = 0, b = 0;
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+                int pixel = sample.getPixel(x, y);
+                r += Color.red(pixel); g += Color.green(pixel); b += Color.blue(pixel);
+            }
+            sample.recycle();
+            int red = (int)(r / 256), green = (int)(g / 256), blue = (int)(b / 256);
+            wallpaperTint = Color.rgb((red + 190) / 2, (green + 205) / 2, (blue + 220) / 2);
+            double light = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+            primary = light > 155 ? 0xFF17212B : Color.WHITE;
+            secondary = light > 155 ? 0xCC17212B : 0xD9FFFFFF;
+        } catch (Exception ignored) { }
     }
 
     private void renderHome() {
@@ -381,6 +413,11 @@ public class MainActivity extends Activity {
                     dialog.dismiss();
                     renderHome();
                 })
+                .setNeutralButton(reducedGlass ? "Enable adaptive glass" : "Reduce glass effects", (dialog, which) -> {
+                    reducedGlass = !reducedGlass;
+                    preferences.edit().putBoolean(KEY_REDUCED_GLASS, reducedGlass).apply();
+                    renderHome();
+                })
                 .setNegativeButton("Close", null)
                 .show();
     }
@@ -419,17 +456,25 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             bounds.set(0, 0, getWidth(), getHeight());
-            float radius = dp(24);
-            paint.setShader(new LinearGradient(0, 0, getWidth(), getHeight(),
-                    new int[]{0x48FFFFFF, 0x1CDDEEFF, 0x30FFFFFF},
+            float radius = dp(25);
+            int alpha = reducedGlass ? 20 : 43;
+            int base = Color.argb(alpha, Color.red(wallpaperTint), Color.green(wallpaperTint), Color.blue(wallpaperTint));
+            paint.setShader(new LinearGradient(0, 0, getWidth() * 0.8f, getHeight(),
+                    new int[]{base, reducedGlass ? 0x18FFFFFF : 0x35FFFFFF, 0x16FFFFFF},
                     null, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(bounds, radius, radius, paint);
             paint.setShader(null);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(1));
-            paint.setColor(0x58FFFFFF);
+            paint.setColor(reducedGlass ? 0x30FFFFFF : 0x66FFFFFF);
             canvas.drawRoundRect(bounds, radius, radius, paint);
             paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, getWidth(), dp(34),
+                    new int[]{reducedGlass ? 0x10FFFFFF : 0x32FFFFFF, 0x00FFFFFF},
+                    null, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(new RectF(dp(1), dp(1), getWidth() - dp(1), Math.min(getHeight() - dp(1), dp(36))),
+                    radius, radius, paint);
+            paint.setShader(null);
         }
     }
 }
