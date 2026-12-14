@@ -67,3 +67,12 @@ Maintain readable contrast, sensible touch targets, scalable text, and reduced-m
 - Clear references to old surfaces when the home view is rebuilt, preventing stale view references.
 - Preserve more of the sampled wallpaper colour and increase the adaptive tint opacity; reduced mode remains much subtler.
 - The 16×16 sample remains a coarse average-colour estimate, not a spatially varying refraction map. This is a lightweight approximation.
+
+
+## v0.4 Update 3 — Lightweight optical depth
+
+- Add a layered wallpaper-tinted base with restrained lower-edge shading.
+- Add a broad, low-opacity radial specular bloom, a fine inner bevel, and a curved upper reflection to suggest a convex glass surface.
+- Keep the rendering Canvas-based and Android 9-compatible; no new library, continuous blur, background service, or per-frame image sampling is introduced.
+- Reduced Glass skips the additional optical-depth layers.
+- These are lighting and curvature cues, not true backdrop refraction. Device performance and visual quality still require verification on the Vivo U10.
