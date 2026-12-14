@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ResolveInfo;
@@ -39,7 +41,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * LIQUID OS 27 v0.2 — lightweight Android launcher fundamentals.
+ * LIQUID OS 27 v0.4 — first-party widget foundations.
  * Glass is wallpaper-backed translucency, not true live backdrop refraction.
  */
 public class MainActivity extends Activity {
@@ -52,6 +54,13 @@ public class MainActivity extends Activity {
     private int wallpaperTint = 0xFF9DB7CC;
     private boolean reducedGlass = false;
     private SharedPreferences preferences;
+    private TextView batteryPercent;
+    private TextView batteryStatus;
+    private BatteryGlyph batteryGlyph;
+    private boolean batteryReceiverRegistered = false;
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) { updateBatteryWidget(intent); }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -146,8 +155,22 @@ public class MainActivity extends Activity {
         page.addView(weather, weatherParams);
 
         GlassSurface battery = new GlassSurface();
-        battery.setPadding(dp(16), dp(12), dp(16), dp(12));
-        battery.addView(text(getBatteryLabel(), 13, primary, true));
+        battery.setPadding(dp(17), dp(13), dp(17), dp(13));
+        LinearLayout batteryRow = new LinearLayout(this);
+        batteryRow.setGravity(Gravity.CENTER_VERTICAL);
+        batteryGlyph = new BatteryGlyph();
+        batteryRow.addView(batteryGlyph, new LinearLayout.LayoutParams(dp(43), dp(27)));
+        LinearLayout batteryText = new LinearLayout(this);
+        batteryText.setOrientation(LinearLayout.VERTICAL);
+        batteryText.setPadding(dp(13), 0, 0, 0);
+        batteryPercent = text("--%", 20, primary, true);
+        batteryStatus = text("Battery status", 11, secondary, false);
+        batteryText.addView(batteryPercent);
+        batteryText.addView(batteryStatus);
+        batteryRow.addView(batteryText, new LinearLayout.LayoutParams(0, -2, 1));
+        battery.addView(batteryRow);
+        Intent batterySnapshot = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (batterySnapshot != null) updateBatteryWidget(batterySnapshot);
         LinearLayout.LayoutParams batteryParams = new LinearLayout.LayoutParams(-1, -2);
         batteryParams.topMargin = dp(10);
         page.addView(battery, batteryParams);
@@ -422,13 +445,72 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private String getBatteryLabel() {
-        Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (battery == null) return "Battery     —";
+    @Override protected void onResume() {
+        super.onResume();
+        if (!batteryReceiverRegistered) {
+            registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            batteryReceiverRegistered = true;
+        }
+    }
+
+    @Override protected void onPause() {
+        if (batteryReceiverRegistered) {
+            unregisterReceiver(batteryReceiver);
+            batteryReceiverRegistered = false;
+        }
+        super.onPause();
+    }
+
+    private void updateBatteryWidget(Intent battery) {
+        if (battery == null || batteryPercent == null || batteryStatus == null || batteryGlyph == null) return;
         int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-        if (level < 0 || scale <= 0) return "Battery     —";
-        return "Battery     " + Math.round(level * 100f / scale) + "%";
+        if (level < 0 || scale <= 0) return;
+        int percent = Math.max(0, Math.min(100, Math.round(level * 100f / scale)));
+        int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN);
+        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                || status == BatteryManager.BATTERY_STATUS_FULL;
+        int temperature = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1);
+        batteryPercent.setText(percent + "%");
+        String state = status == BatteryManager.BATTERY_STATUS_FULL ? "Fully charged"
+                : charging ? "Charging" : "On battery";
+        if (temperature >= 0) state += "  •  " + String.format(java.util.Locale.getDefault(), "%.1f°C", temperature / 10f);
+        batteryStatus.setText(state);
+        batteryGlyph.setBattery(percent, charging);
+    }
+
+    private class BatteryGlyph extends View {
+        private final Paint batteryPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int percent = 100;
+        private boolean charging = false;
+        BatteryGlyph() { super(MainActivity.this); }
+        void setBattery(int value, boolean isCharging) {
+            percent = value;
+            charging = isCharging;
+            invalidate();
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float h = getHeight();
+            float bodyRight = getWidth() - dp(5);
+            float top = dp(3), bottom = h - dp(3);
+            batteryPaint.setStyle(Paint.Style.STROKE);
+            batteryPaint.setStrokeWidth(dp(1.7f));
+            batteryPaint.setColor(0xCCFFFFFF);
+            RectF body = new RectF(dp(2), top, bodyRight, bottom);
+            canvas.drawRoundRect(body, dp(5), dp(5), batteryPaint);
+            batteryPaint.setStyle(Paint.Style.FILL);
+            batteryPaint.setColor(0xCCFFFFFF);
+            canvas.drawRoundRect(new RectF(bodyRight + dp(1), h * 0.36f, getWidth() - dp(1), h * 0.64f), dp(2), dp(2), batteryPaint);
+            float inset = dp(3);
+            float available = body.width() - inset * 2;
+            int fillColor = percent <= 20 ? 0xFFFF6B6B : (charging ? 0xFF75D69A : 0xFFFFFFFF);
+            batteryPaint.setColor(fillColor);
+            float fillRight = body.left + inset + available * percent / 100f;
+            if (fillRight > body.left + inset) {
+                canvas.drawRoundRect(new RectF(body.left + inset, top + inset, fillRight, bottom - inset), dp(2), dp(2), batteryPaint);
+            }
+        }
     }
 
     private TextView text(String value, float size, int color, boolean medium) {
