@@ -27,13 +27,15 @@ Implementation note: this milestone does not yet include drag-and-drop home plac
 
 ## v0.3 — Design system and adaptive glass engine
 
-- Shared typography, spacing, corner, icon, and motion tokens.
-- Wallpaper colour extraction and adaptive tint.
-- Reusable glass surfaces.
-- Contrast-aware text and controls.
-- Cached backdrop effects and reduced-effects mode.
-- Benchmarking on 3 GB RAM / Snapdragon 665 class hardware.
-- Clearly distinguish simulated translucency from any verified live backdrop sampling.
+- [x] Sample a tiny wallpaper bitmap at launcher creation and estimate its average colour.
+- [x] Adapt glass tint and choose a light/dark text palette from estimated wallpaper luminance.
+- [x] Reusable Canvas-drawn glass surfaces with gradients, edge borders, and a top highlight.
+- [x] Reduced-glass option in launcher layout settings.
+- [ ] Shared typography, spacing, corner, icon, and motion tokens across all screens.
+- [ ] Test and benchmark on 3 GB RAM / Snapdragon 665 class hardware.
+- [ ] Further contrast tuning against varied real wallpapers.
+
+Rendering remains lightweight wallpaper-backed translucency with an estimated palette; it is not live backdrop refraction.
 
 ## v0.4 — First-party widget collection
 
