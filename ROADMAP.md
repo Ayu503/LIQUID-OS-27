@@ -39,6 +39,15 @@ Rendering remains lightweight wallpaper-backed translucency with an estimated pa
 
 ## v0.4 — First-party widget collection
 
+### Update 1 — Custom settings and responsive glass controls
+- [x] Replace the stock launcher-layout AlertDialog with a custom LIQUID settings panel.
+- [x] Add custom 3/4/5-column selection controls.
+- [x] Apply Adaptive Glass changes by invalidating existing glass surfaces instead of rebuilding the entire home screen.
+- [x] Persist the glass preference immediately.
+- [ ] Verify the settings interaction and responsiveness on the Vivo U10.
+
+
+
 Design direction: iOS-inspired minimalism with selective Material-inspired expressive details, implemented with Android 9-compatible components rather than requiring Android 12+ dynamic colour APIs.
 
 - [x] Keep the existing live TextClock and date display as the first clock/date widget.
